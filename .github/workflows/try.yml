@@ -1,0 +1,32 @@
+name: try
+on: push
+permissions: {contents: read}
+jobs:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: bundled, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: ""}
+          - {name: exclude, repair: "auditwheel repair --exclude libc++_shared.so --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: ""}
+          - {name: static, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: "-static-libstdc++"}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: {submodules: recursive}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.x'}
+      - run: python -m pip install -q cibuildwheel pyelftools
+      - run: python -m cibuildwheel --output-dir wheelhouse
+        env:
+          CIBW_PLATFORM: android
+          CIBW_BUILD: "cp314-*"
+          CIBW_ARCHS_ANDROID: "arm64_v8a x86_64"
+          CIBW_TEST_SKIP: "*-android_*"
+          CIBW_REPAIR_WHEEL_COMMAND_ANDROID: ${{ matrix.repair }}
+          CIBW_ENVIRONMENT_ANDROID: LDFLAGS="$LDFLAGS ${{ matrix.ld }}"
+          CIBW_BEFORE_BUILD: pip install setuptools wheel pybind11
+      - run: python show.py
+      - uses: actions/upload-artifact@v6
+        with: {name: "${{ matrix.name }}", path: wheelhouse/*.whl}
