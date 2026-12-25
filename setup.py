@@ -37,6 +37,7 @@ if not PURE_PYTHON:
             "materialyoucolor.quantize.celebi",
             sorted(glob("materialyoucolor/quantize/*.cc")),
             cxx_std=17,
+            extra_link_args=os.environ.get("TRY_LINK", "").split(),
         )
     ]
     cmdclass = {"build_ext": build_ext}

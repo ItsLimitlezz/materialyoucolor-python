@@ -7,9 +7,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: bundled, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: ""}
-          - {name: exclude, repair: "auditwheel repair --exclude libc++_shared.so --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: ""}
+          - {name: shared, repair: "auditwheel repair --exclude libc++_shared.so --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: ""}
           - {name: static, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: "-static-libstdc++"}
+          - {name: static-hidden, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: "-static-libstdc++ -Wl,--exclude-libs,ALL"}
+          - {name: static-small, repair: "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}", ld: "-static-libstdc++ -Wl,--exclude-libs,ALL -Wl,--gc-sections"}
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     steps:
@@ -25,7 +26,7 @@ jobs:
           CIBW_ARCHS_ANDROID: "arm64_v8a x86_64"
           CIBW_TEST_SKIP: "*-android_*"
           CIBW_REPAIR_WHEEL_COMMAND_ANDROID: ${{ matrix.repair }}
-          CIBW_ENVIRONMENT_ANDROID: LDFLAGS="$LDFLAGS ${{ matrix.ld }}"
+          CIBW_ENVIRONMENT_ANDROID: TRY_LINK="${{ matrix.ld }}"
           CIBW_BEFORE_BUILD: pip install setuptools wheel pybind11
       - run: python show.py
       - uses: actions/upload-artifact@v6
